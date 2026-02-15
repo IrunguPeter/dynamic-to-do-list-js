@@ -1,64 +1,90 @@
 /**
- * Advanced Application of JavaScript: To-Do List
- * This script handles adding, displaying, and removing tasks 
- * using DOM manipulation and event listeners.
+ * Advanced Application of JavaScript: To-Do List with Local Storage
+ * This script handles task management and ensures data persistence.
  */
 
-// 1. Setup Event Listener for Page Load
 document.addEventListener('DOMContentLoaded', () => {
-    
-    // 2. Select DOM Elements
+    // 1. Select DOM Elements
     const addButton = document.getElementById('add-task-btn');
     const taskInput = document.getElementById('task-input');
     const taskList = document.getElementById('task-list');
 
-    // 3. Create the addTask Function
-    function addTask() {
-        // Retrieve and trim the value from the input field
-        const taskText = taskInput.value.trim();
-
-        // Check if taskText is empty
-        if (taskText === "") {
-            alert("Please enter a task.");
-            return; // Exit function if no input
+    /**
+     * 2. Define the addTask Function
+     * @param {string} taskText - The text of the task.
+     * @param {boolean} save - Whether to save the task to Local Storage.
+     */
+    function addTask(taskText, save = true) {
+        // If taskText is not provided (e.g., called from button click), get it from input
+        if (typeof taskText !== 'string') {
+            taskText = taskInput.value.trim();
         }
 
-        // 4. Task Creation
-        // Create a new li element
+        // Validate input
+        if (taskText === "") {
+            alert("Please enter a task.");
+            return;
+        }
+
+        // --- Task Creation ---
         const listItem = document.createElement('li');
         listItem.textContent = taskText;
 
-        // Create a new button element for removing the task
         const removeButton = document.createElement('button');
         removeButton.textContent = "Remove";
-        removeButton.classList.add('remove-btn');
+        removeButton.className = 'remove-btn';
 
-        // Assign an onclick event to the remove button
+        // 3. Task Removal with Local Storage Update
         removeButton.onclick = function() {
             taskList.removeChild(listItem);
+            removeTaskFromStorage(taskText);
         };
 
-        // Append the remove button to the li, then the li to the ul
         listItem.appendChild(removeButton);
         taskList.appendChild(listItem);
 
-        // Clear the task input field
+        // 4. Save Task to Local Storage
+        if (save) {
+            const storedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+            storedTasks.push(taskText);
+            localStorage.setItem('tasks', JSON.stringify(storedTasks));
+        }
+
+        // Clear the input field
         taskInput.value = "";
     }
 
-    // 5. Attach Event Listeners
-    // Handle button click
-    addButton.addEventListener('click', addTask);
+    /**
+     * 5. Function to Load Tasks from Local Storage
+     */
+    function loadTasks() {
+        const storedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        storedTasks.forEach(taskText => addTask(taskText, false)); // 'false' prevents duplication
+    }
 
-    // Handle "Enter" keypress in the input field
+    /**
+     * 6. Function to Remove Task from Local Storage
+     * @param {string} taskToRemove - The text content of the task to delete.
+     */
+    function removeTaskFromStorage(taskToRemove) {
+        let storedTasks = JSON.parse(localStorage.getItem('tasks') || '[]');
+        // Filter out the task that matches the text content
+        storedTasks = storedTasks.filter(task => task !== taskToRemove);
+        localStorage.setItem('tasks', JSON.stringify(storedTasks));
+    }
+
+    // --- Attach Event Listeners ---
+
+    // Handle button click
+    addButton.addEventListener('click', () => addTask());
+
+    // Handle "Enter" keypress
     taskInput.addEventListener('keypress', (event) => {
         if (event.key === 'Enter') {
             addTask();
         }
     });
 
-    // Invoke addTask (Optional: Following step-by-step instruction)
-    // Note: Usually, you'd only call this if you want to initialize with a task.
-    // However, per the prompt instructions:
-    // addTask(); 
+    // 7. Invoke Load Function on Page Load
+    loadTasks();
 });
